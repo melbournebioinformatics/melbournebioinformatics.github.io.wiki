@@ -94,7 +94,7 @@ If you go to [`http://127.0.0.1:4321`](http://127.0.0.1:4321) on your browser, i
 
 ### Developing a new workshop
 
-There are two basic things to know when working on a new workshop:
+There are a couple of things to know when working on a new workshop:
 - the `config.yaml` file contains the main configuration for the workshop. **This is a good starting point.** Edit the FIXME values in this file to reflect your new workshop.
 - the `episodes/` directory contains the bulk of content of the workshop. **Most of the work will be done here.**
 - Workshops, also referred to as "Lessons", are divided into **episodes.** Episodes are chunks of content that are used to structure the workshop. Episodes should be somewhere between 15-45 minutes long, and not longer than 60 minutes. Every episode should have **questions**, **learning objectives**, and **keypoints** that guide the content of the episode. The former two go at the start of the episode, and the latter goes at the end.
