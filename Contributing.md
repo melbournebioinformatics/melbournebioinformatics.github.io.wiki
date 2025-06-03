@@ -82,11 +82,11 @@ git push
 
 Double click the renamed project file on the "Files" pane in the bottom right to reload the project.
 
-Run `sandpaper::serve()` on the RStudio console, and it should build the website and serve it at `http://127.0.0.1:4321`.
+Run `sandpaper::serve()` on the RStudio console, and it should build the website and serve it at [`http://127.0.0.1:4321`](http://127.0.0.1:4321).
 
 ![](./img/sandpaper-serve.png)
 
-If you go on your browser, it should be displaying the workshop website.
+If you go to [`http://127.0.0.1:4321`](http://127.0.0.1:4321) on your browser, it should be displaying the workshop website.
 
 ![](./img/localhost.png)
 
