@@ -16,6 +16,7 @@ On the template repository, **click "Use this template"** on the top-right corne
 To develop a new workshop, you will need the following:
 
 - [Create a GitHub account](https://docs.github.com/en/get-started/start-your-journey/creating-an-account-on-github)
+- [Set up SSH credentials](https://docs.github.com/en/authentication/connecting-to-github-with-ssh)
 
 We recommend doing the following through [conda](https://www.anaconda.com/docs/getting-started/miniconda/install)/[miniforge](https://github.com/conda-forge/miniforge):
 - [Install pandoc](https://pandoc.org/installing.html)
