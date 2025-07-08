@@ -100,4 +100,7 @@ There are a couple of things to know when working on a new workshop:
 - the `episodes/` directory contains the bulk of content of the workshop. **Most of the work will be done here.**
 - Workshops, also referred to as "Lessons", are divided into **episodes.** Episodes are chunks of content that are used to structure the workshop. Episodes should be somewhere between 15-45 minutes long, and not longer than 60 minutes. Every episode should have **questions**, **learning objectives**, and **keypoints** that guide the content of the episode. The former two go at the start of the episode, and the latter goes at the end.
 
-You don't have to worry about most of the other files for now. For a more comprehensive guide on how to develop lessons, please see the [Sandpaper docs](https://carpentries.github.io/sandpaper-docs/episodes.html).
+You don't have to worry about most of the other files for now. For a more comprehensive guide on how to develop lessons, see the links below:
+- [Sandpaper docs (general documentation)](https://carpentries.github.io/sandpaper-docs/episodes.html)
+- [Sandpaper component style](https://carpentries.github.io/sandpaper-docs/component-guide.html)
+- [How the Workbench works](https://carpentries.github.io/workbench/workflow-guide.html)
