@@ -13,9 +13,16 @@ activate renv yourself.**
 | **Lesson dependencies** | `renv/profiles/lesson-requirements/renv/library/` inside the lesson repo | only the packages the `.Rmd` episodes actually `library()` | `sandpaper::manage_deps()`, automatically |
 
 sandpaper deliberately does not make itself the project's renv environment. It uses a *named
-renv profile* called `lesson-requirements`, which it loads only while rendering episodes. Your
-interactive session keeps using your normal library, which is why `sandpaper::serve()` can find
-sandpaper at all.
+renv profile* called `lesson-requirements`, and it activates that profile **in subprocesses, not
+in your session**. `serve()` and `build_lesson()` spawn a `callr` subprocess for `manage_deps()`
+and one more per episode for knitting, each with `RENV_PROFILE=lesson-requirements` set, so
+`.libPaths()` inside those subprocesses is the lesson library. Your console keeps your normal
+library throughout, which is why `sandpaper::serve()` can find sandpaper at all.
+
+So renv *is* in use during a build even though nothing in your session looks activated. If a
+build complains about missing packages, that is the episode subprocess reporting on the lesson
+library, not evidence that renv was skipped. See
+[the build says packages are missing](#the-build-says-packages-are-missing) below.
 
 If you run `renv::init()` or `renv::activate()` in a lesson repo you break this. Both commands
 write a `.Rprofile` at the repo root containing `source("renv/activate.R")`, which activates the
@@ -157,6 +164,23 @@ The global renv cache moved or was cleaned. Either `renv::repair()`, or delete
 
 **`The project is out-of-sync -- use renv::status() for details`.**
 Only meaningful if you activated the project. Deactivate, then rebuild the lesson normally.
+
+### The build says packages are missing
+
+Three different failures look alike. Match the message:
+
+**`Packages must first be installed before renv can snapshot them`**, followed by a list.
+`manage_deps()` only snapshots packages that already exist; it will not fetch one it has never
+seen. They are silently left out of the lockfile, so the profile library never gets them and the
+episode fails to knit. Install them into your **user library** first, then rebuild:
+
+```r
+pak::pak("thepackage")
+BiocManager::install("clusterProfiler")
+```
+
+**`there is no package called 'X'` during knitting.** Same cause, one step later: the episode
+subprocess is running against the lesson library and `X` is not in it. Fix it the same way.
 
 **`aborting snapshot due to pre-flight validation failure`, listing packages as "required but not
 installed".**
