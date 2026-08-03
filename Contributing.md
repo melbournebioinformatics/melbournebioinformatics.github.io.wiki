@@ -1,7 +1,5 @@
 ## Quickstart
 
-To contribute by **creating a new workshop**, please follow see the [Contributing Instructions](Contributing.md).
-
 **To create a Markdown-based workshop, use [the Markdown template](https://github.com/melbournebioinformatics/workbench-template-md).**
 
 **To create an RMarkdown-based workshop, use [the RMarkdown template](https://github.com/melbournebioinformatics/workbench-template-rmd).**
@@ -24,22 +22,35 @@ We recommend doing the following through [conda](https://www.anaconda.com/docs/g
 
 After that:
 - [Install RStudio](https://posit.co/download/rstudio-desktop/)
-- On RStudio, install the `devtools` package:
+- On the RStudio console, install `pak`:
     ```r
-    install.packages("devtools")
+    install.packages("pak")
     ```
-- Install the `uom-varnish` package:
+- Install the build toolchain with it:
     ```r
-    devtools::install_github("melbournebioinformatics/uom-varnish")
+    options(repos = c(
+        carpentries = "https://carpentries.r-universe.dev",
+        CRAN        = "https://cloud.r-project.org"
+    ))
+
+    pak::pak(c("sandpaper", "pegboard", "tinkr"))
+    pak::pak("melbournebioinformatics/uom-varnish")   # installs under the package name `varnish`
     ```
-- Install the `sandpaper`, `pegboard`, and `tinkr` packages:
+- Grant sandpaper permission to manage the lesson package cache, once per machine:
     ```r
-    install.packages(
-        c("sandpaper", "pegboard", "tinkr"),
-        dependencies = TRUE,
-        repos = c(getOption("repos"), "https://carpentries.r-universe.dev")
-    )
+    sandpaper::use_package_cache(prompt = FALSE)
     ```
+
+We use `pak` rather than `devtools`, which has been split up and superseded. `pak` installs from
+CRAN, r-universe and GitHub with the same call and resolves system requirements for you.
+
+`uom-varnish` is our fork of the Carpentries `varnish` theme and keeps the upstream package name,
+so it replaces `varnish` in your library rather than sitting next to it.
+
+> ⚠️ **Do not run `renv::init()` or `renv::activate()` in a lesson repository.** sandpaper manages
+> its own renv profile and is not meant to be activated. Doing this writes a root `.Rprofile` that
+> hijacks every R session in the repo and makes `sandpaper` appear to disappear. See
+> [Renv and dependencies](Renv-and-dependencies.md).
 
 When in doubt, follow the [Carpentries Workbench development guide](https://carpentries.github.io/workbench-dev/setup.html), but note that we use the fork `uom-varnish`, rather than the original Carpentries `varnish`.
 
@@ -100,7 +111,18 @@ There are a couple of things to know when working on a new workshop:
 - the `episodes/` directory contains the bulk of content of the workshop. **Most of the work will be done here.**
 - Workshops, also referred to as "Lessons", are divided into **episodes.** Episodes are chunks of content that are used to structure the workshop. Episodes should be somewhere between 15-45 minutes long, and not longer than 60 minutes. Every episode should have **questions**, **learning objectives**, and **keypoints** that guide the content of the episode. The former two go at the start of the episode, and the latter goes at the end.
 
+### Dependencies and renv
+
+If your workshop uses the R Markdown template, its episodes execute code, and the packages they
+need are pinned in `renv/profiles/lesson-requirements/renv.lock`. sandpaper builds and updates
+that file for you: add `library(thepackage)` to an episode, rebuild, and commit the changed
+lockfile. You never call renv directly, and you never activate it.
+
+Read [Renv and dependencies](Renv-and-dependencies.md) before you touch anything under `renv/`.
+It also covers running **Python** chunks in an R Markdown lesson via `reticulate`.
+
 You don't have to worry about most of the other files for now. For a more comprehensive guide on how to develop lessons, see the links below:
 - [Sandpaper docs (general documentation)](https://carpentries.github.io/sandpaper-docs/episodes.html)
 - [Sandpaper component style](https://carpentries.github.io/sandpaper-docs/component-guide.html)
 - [How the Workbench works](https://carpentries.github.io/workbench/workflow-guide.html)
+- [Renv and dependencies](Renv-and-dependencies.md) (ours: package management, Python via reticulate, troubleshooting)
