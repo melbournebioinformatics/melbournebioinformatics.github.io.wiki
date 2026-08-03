@@ -203,8 +203,47 @@ To make it permanent, put that `Sys.setenv()` line in your **user-level** `~/.Rp
 is fine and normal. The one you must never create is a `.Rprofile` inside a lesson repository.
 
 **The lockfile records a different R version than the one you are running.**
-A warning, not an error. renv proceeds and the version is re-recorded on the next snapshot. It
-happens whenever a lesson was last built by someone on a different R release.
+For a CRAN-only lesson this is a warning, not an error. renv proceeds and the version is
+re-recorded on the next snapshot. It happens whenever a lesson was last built by someone on a
+different R release.
+
+For a **Bioconductor** lesson it is fatal, and the message you get in CI does not mention R at
+all. See below.
+
+**`undefined symbol: PREXPR` (or another missing symbol) when a Bioconductor package loads.**
+The full error looks like this, and is followed by forty-odd `dependency failed` lines:
+
+```
+package or namespace load failed for 'S4Vectors' in dyn.load(file, DLLpath = DLLpath, ...):
+  .../S4Vectors.so: undefined symbol: PREXPR
+```
+
+The lockfile pins a Bioconductor release that belongs to an older R. Each Bioconductor release is
+tied to one R version, and its C code is compiled against that R's API. `PREXPR` was withdrawn
+from R's public C API in 4.6, so anything built for Bioconductor 3.21 or 3.22 fails to load under
+R 4.6. The package that breaks is usually `S4Vectors`, because almost the entire Bioconductor
+graph sits on it, which is why one failure cascades into dozens.
+
+The pairing, from <https://bioconductor.org/config.yaml>:
+
+| Bioconductor | R |
+|---|---|
+| 3.20 | 4.4 |
+| 3.21, 3.22 | 4.5 |
+| 3.23, 3.24 | 4.6 |
+
+**This is easy to cause by accident.** CI builds inside `rocker/rstudio:latest`, so it always
+tracks the current R release. If your machine is a release behind, `sandpaper::manage_deps()`
+snapshots a lockfile that only works on your machine, and CI breaks the moment you commit it.
+
+Fix it from CI rather than locally, since the runner has the R you are targeting. Run
+**02 Maintain: Check for Updated Packages** with **`force-renv-init: true`**. That makes the
+underlying `vise::ci_update()` call `renv::init(bioconductor = TRUE)`, which re-resolves the
+Bioconductor release against the runner's R and rebuilds the lockfile from scratch. Merge the PR
+it opens, then run 03, then 01. Expect it to take 30-45 minutes: every Bioconductor package
+compiles from source.
+
+The durable fix is to keep your local R on the current release so your snapshots match CI.
 
 **CI builds fine but nothing is pinned.**
 `renv.lock` is not committed. Check `git ls-files renv` lists it, and check `.gitignore` does not
@@ -304,6 +343,28 @@ Worth knowing when a build behaves unexpectedly:
   `main`.
 - Workflow files themselves are updated by `sandpaper::update_github_workflows()` or the
   **04 Maintain: Update Workflow Files** action.
+- The build container is `carpentries/workbench-docker`, built `FROM rocker/rstudio:latest`, so
+  **CI always runs the current R release**. Workflow 02 runs outside the container on a plain
+  runner with `install-r: false`, which picks up the runner image's R, currently the same version.
+  A lockfile that only works on an older R will therefore fail in both places.
+
+### 01 fails with "renv cache miss" right after you commit a lockfile
+
+```
+Fail on renv cache miss
+A cached renv environment is required to build this lesson but none is available in the cache.
+```
+
+Not a broken lesson. The Actions cache key is the lockfile hash, so a changed lockfile has no
+cache to match, and the build refuses to install 200 packages inline. Rebuild the cache:
+
+1. **02 Maintain: Check for Updated Packages**
+2. merge the "Update N packages" PR it opens
+3. **03 Maintain: Apply Package Cache**
+4. **01 Maintain: Build and Deploy Site** now passes
+
+Run this whenever you commit a lockfile by hand. If 02 itself fails, read its log before
+rerunning: it is where an R/Bioconductor mismatch surfaces.
 
 ## Further reading
 
