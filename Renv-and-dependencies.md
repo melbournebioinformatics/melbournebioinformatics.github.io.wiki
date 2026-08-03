@@ -54,6 +54,12 @@ whatever is current on the day, which is how a lesson silently stops reproducing
 A Markdown-only lesson (no `.Rmd` episodes, nothing executes) has no lesson dependencies and
 needs none of this. In those repos `renv/` is gitignored on purpose.
 
+Note what is **not** in that tree: a `.Rprofile` at the repository root. Compare against a
+reference Carpentries R lesson such as
+[swcarpentry/r-novice-inflammation](https://github.com/swcarpentry/r-novice-inflammation), which
+tracks `renv/activate.R`, `renv/profile` and `renv/profiles/` and has no root `.Rprofile`. If one
+appears in your lesson, delete it. See below for the one workflow that creates it by accident.
+
 ## One-time setup on your machine
 
 We use `pak` rather than `devtools`. `devtools` has been split up and superseded, and `pak`
@@ -244,6 +250,35 @@ it opens, then run 03, then 01. Expect it to take 30-45 minutes: every Bioconduc
 compiles from source.
 
 The durable fix is to keep your local R on the current release so your snapshots match CI.
+
+**Check the PR that 02 opens before merging it.** With `force-renv-init: true`, `vise::ci_update()`
+calls `renv::init()`, and `renv::init()` unconditionally writes a `.Rprofile` at the repository
+root containing:
+
+```r
+source("renv/activate.R")
+```
+
+The PR is assembled by `create-pull-request`, which commits every changed file in the working
+tree with no curation, so that file rides along with the lockfile. Neither `sandpaper` nor `vise`
+puts it there and no Carpentries lesson tracks one; it is renv's side effect leaking through a
+rarely-used option.
+
+Delete it from the branch before merging. CI will not complain, because the build container sets
+`RENV_CONFIG_EXTERNAL_LIBRARIES` and keeps the toolchain visible even with the profile active, but
+your machine has no such setting: every R session started in that directory would activate
+`lesson-requirements`, collapse `.libPaths()` to the lesson library, and hide `sandpaper`. That is
+the failure described at the top of this page.
+
+```bash
+git fetch origin update/packages
+git checkout -B update/packages origin/update/packages
+git rm .Rprofile
+git commit -m "Drop the .Rprofile that renv::init wrote during the lockfile rebuild"
+git push origin update/packages
+```
+
+Then merge. Merging closes the PR, which triggers 03 automatically.
 
 **CI builds fine but nothing is pinned.**
 `renv.lock` is not committed. Check `git ls-files renv` lists it, and check `.gitignore` does not
