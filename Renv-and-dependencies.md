@@ -99,8 +99,30 @@ sandpaper::check_lesson()   # pegboard structure and link validation
 4. restores anything pinned in `renv.lock`,
 5. snapshots the result back to `renv.lock`.
 
-**Adding a package to an episode** is therefore just: `library(thepackage)` in the `.Rmd`, rebuild,
-then commit the changed `renv.lock`. Do not touch renv directly.
+**Adding a package to an episode**: install it into your **user library** the way you normally
+would, write `library(thepackage)` in the `.Rmd`, rebuild, then commit the changed `renv.lock`.
+Do not touch renv directly.
+
+The install-it-first part matters. `manage_deps()` snapshots what is already installed; it will
+not go and fetch a package it has never seen. If the package is missing it says
+
+```
+The following required packages are not installed:
+- clusterProfiler
+Packages must first be installed before renv can snapshot them.
+```
+
+and quietly leaves it out of the lockfile, at which point CI has nothing to install and the
+episode fails to knit. Install first:
+
+```r
+pak::pak("thepackage")                       # CRAN or GitHub
+BiocManager::install("clusterProfiler")      # Bioconductor
+```
+
+For a Bioconductor lesson, make sure the lockfile carries a `"Bioconductor": {"Version": "..."}`
+key so renv resolves against the right release. It is written on the first snapshot taken with
+`BiocManager` available.
 
 Useful maintenance calls:
 
