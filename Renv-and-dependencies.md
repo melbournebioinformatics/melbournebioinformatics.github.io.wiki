@@ -251,6 +251,46 @@ compiles from source.
 
 The durable fix is to keep your local R on the current release so your snapshots match CI.
 
+**`'R_NamespaceRegistry' undeclared` or `was not declared in this scope`.**
+The same R 4.6 tightening, but on ordinary CRAN packages rather than Bioconductor. Seen on
+`vctrs`, `Rcpp` and `S7`, and it will appear on any pin predating the fix. The lockfile is simply
+too old.
+
+Bump every stale CRAN record in one pass. Doing them one at a time is whack-a-mole, since each
+fixed package just exposes the next:
+
+```r
+lf   <- "renv/profiles/lesson-requirements/renv.lock"
+lock <- renv::lockfile_read(lf)
+db   <- available.packages(repos = "https://cloud.r-project.org")
+for (nm in names(lock$Packages)) {
+  p <- lock$Packages[[nm]]
+  if (!identical(p$Source, "Repository")) next
+  if (nm %in% rownames(db) &&
+      package_version(db[nm, "Version"]) > package_version(p$Version)) {
+    p$Version <- unname(db[nm, "Version"])
+    p$Hash <- NULL                    # a stale hash would miss the cache
+    lock$Packages[[nm]] <- p
+  }
+}
+renv::lockfile_write(lock, file = lf)
+```
+
+CRAN source versions do not depend on which R you are running, so this is safe on an older local
+R. Commit the lockfile, run 03, then 01.
+
+**A green workflow 02 does not mean the lockfile builds.**
+02 runs on a bare `ubuntu-22.04` runner with `RENV_CONFIG_REPOS_OVERRIDE` pointing at P3M's jammy
+*binary* repo. Nothing is compiled, so the restore succeeds and it reports
+`No updates needed, skipping PR creation`. Workflows 01 and 03 run inside the container and build
+from source against the current R, where the same lockfile can fail outright. Trust 03, not 02.
+
+**Diagnose before you fix.** A red build 01 has at least three distinct causes: a renv cache miss,
+a CRAN pin too old for the runner's R, and a Bioconductor release tied to an older R. They look
+alike from the outside and need different fixes, so read the failing step rather than reasoning
+from what was wrong with a different lesson. Note that logs for failed runs expire; if the log has
+gone, re-run the workflow to get a fresh one.
+
 **Check the PR that 02 opens before merging it.** With `force-renv-init: true`, `vise::ci_update()`
 calls `renv::init()`, and `renv::init()` unconditionally writes a `.Rprofile` at the repository
 root containing:
